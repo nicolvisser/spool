@@ -1,20 +1,25 @@
 # Spool
 
-Models and interactive browser demo for:
+Models and interactive demo for:
 
 > **Do Better Syllable Boundaries Improve Pure Spoken Language Models?**
 > Nicol Visser and Herman Kamper
 >
-> *Submitted to IEEE Signal Processing Letters. arXiv preprint coming soon.*
+> *Submitted to IEEE Signal Processing Letters.*
 
-## Repository Layout
+## Paper
 
-- `models/` — Minimal, standalone PyTorch implementations of WavLM-Large (`WavLMEncoder`), boundary/pooling strategies (`ZeroSylPooler`, `SpoolPooler`, `TimestampPooler`, `FixedPooler`), spherical *k*-means quantizers (`FeatureQuantizer`), and OPT-125M spoken language model loading (`load_opt_lm`).
-- `samples/` — Five LibriSpeech `dev-clean` utterances (`.flac`) with matching MFA `.TextGrid` syllable alignments.
-- `example_usage.py` — End-to-end example encoding audio into discrete units for all five systems (ZeroSyl, Spool, MFA, Fixed 5 Hz, Fixed 10 Hz) and running a forward pass through the ZeroSyl OPT-125M spoken language model.
-- `export_onnx.py` — Exports the 22-layer WavLM-Large backbone and all five system heads to ONNX for browser inference.
-- `demo/` — Browser demo (ONNX Runtime Web + WebAssembly mel spectrogram + Canvas waveform/signal/segment player).
-- `tests/` — Bit-for-bit verification tests against the main research repo and ONNX Runtime.
+![arXiv](https://img.shields.io/badge/arXiv-Coming_Soon-B31B1B?style=for-the-badge&logo=arxiv&logoColor=white)
+
+> **Abstract**
+>
+> Pure spoken language models are trained on discrete units from self-supervised speech encoders without using any text. Syllable-scale units have recently reduced sequence lengths and bitrates of spoken language models, while showing strong syntactic modeling performance. However, current unsupervised syllable boundaries still fall short of oracle boundaries, so an obvious next step is to improve them. We examine whether pursuing better boundary detection is worthwhile. We compare different strategies in a controlled pipeline where only the boundaries change: fixed-rate boundaries, unsupervised boundaries using the ZeroSyl method, a lightweight supervised predictor, and oracle forced alignments. Every system mean-pools the same self-supervised features within its segments, quantizes them, and trains a language model. We find that the clustered representations obtained using supervised and oracle boundaries follow true syllables more closely on clustering metrics. However, this does not clearly carry over downstream: unsupervised boundaries remain competitive, even leading on lexical probing tasks, while oracle boundaries give only modest gains on syntax and narrative probes. Boundary quality is therefore not the bottleneck. However, boundaries still matter at low bitrate: at roughly 50 bit/s, fixed-rate pooling trails on every probe. Higher-rate fixed pooling is competitive on lexical and narrative probes, though it still lags on syntax. Variable-rate segmentation therefore still matters for low-bitrate spoken language modeling.
+
+## Demo
+
+[![Open Interactive Demo](https://img.shields.io/badge/Interactive_Demo-Open_in_Browser-2563eb?style=for-the-badge&logo=netlify&logoColor=white)](https://spool-demo.netlify.app/)
+
+Please open an issue if you encounter any problems.
 
 ## Quick Start (Python)
 
@@ -24,7 +29,7 @@ Install dependencies (for example with `uv`):
 uv sync
 ```
 
-Download the checkpoints from the [`v1.0.0` GitHub Release](https://github.com/nicolvisser/spool/releases/tag/v1.0.0) into `checkpoints/`:
+Download the checkpoints from the `v1.0.0` [GitHub Release](https://github.com/nicolvisser/spool/releases/tag/v1.0.0) into `checkpoints/`:
 
 ```bash
 mkdir -p checkpoints/quantizers checkpoints/opt125m/zerosyl-10k
@@ -57,4 +62,4 @@ python example_usage.py
 
 ---
 
-*Note: This public demo repository and interactive web application were assembled with AI assistance by extracting and packaging the authors' models and checkpoints from the original research repository, with all outputs verified against the original PyTorch implementation. To halve download size in the browser demo, the 22 WavLM-Large transformer layer `.bin` files are stored in `float16` (upcast to `float32` at runtime); the Python checkpoints remain full `float32`.*
+*Note: This public demo repository and interactive web application were assembled with AI assistance by extracting and packaging the authors' models and checkpoints from the original research repository, with all outputs verified against the original PyTorch implementation. To halve download size in the browser demo, the 22 WavLM-Large transformer layer* `.bin` *files are stored in* `float16` *(upcast to* `float32` *at runtime); the Python checkpoints remain full* `float32`*.*
