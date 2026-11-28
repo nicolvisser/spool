@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[oc]
+*$py.class
+build/
+dist/
+wheels/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.venv/
+
+# Local checkpoints (download from GitHub Releases)
+checkpoints/
+
+# Web demo build artifacts & downloaded/exported weights
+demo/node_modules/
+demo/dist/
+demo/weights/
+
+# Local Netlify folder
+.netlify

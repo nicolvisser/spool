@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Spool — Syllable-Scale Speech Tokenization Demo</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div>
+          <h1>Demo of encoders for the paper:</h1>
+          <p class="subtitle">
+            Do Better Syllable Boundaries Improve Pure Spoken Language Models?
+          </p>
+        </div>
+        <nav class="tabs" role="tablist">
+          <button id="nav-demo" class="tab active" type="button" role="tab" aria-selected="true">
+            Demo
+          </button>
+          <button id="nav-checkpoints" class="tab" type="button" role="tab" aria-selected="false">
+            Checkpoints <span id="ckpt-badge" class="badge"></span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <div id="runtime-notice" class="banner info">
+        <div id="runtime-notice-body">
+          <strong id="runtime-notice-title" hidden>Desktop Recommended</strong>
+          <p id="runtime-notice-text">
+            All models run locally in your browser on your CPU (no audio is sent to a server) and require sufficient RAM.
+          </p>
+        </div>
+      </div>
+      <div id="error" class="banner error" hidden></div>
+
+      <!-- DEMO TAB -->
+      <section id="tab-demo" class="tab-panel">
+        <div id="need-weights" class="banner warn" hidden>
+          <span>
+            WavLM-Large backbone checkpoints are not cached in this browser yet. Bundled LibriSpeech samples work immediately; download checkpoints to encode your own audio.
+          </span>
+          <button id="go-checkpoints" class="btn primary" type="button">
+            Open Checkpoints Tab
+          </button>
+        </div>
+
+        <section class="card controls-card">
+          <div class="controls-row">
+            <div class="control-group">
+              <label for="sample-select">LibriSpeech sample</label>
+              <div class="inline">
+                <select id="sample-select"></select>
+                <button id="load-sample" class="btn primary" type="button">Load</button>
+              </div>
+            </div>
+            <div class="control-group">
+              <label id="your-audio-label">Your audio (10s max)</label>
+              <div class="inline">
+                <button id="upload-btn" class="btn" type="button">Upload file</button>
+                <input id="file-input" type="file" accept="audio/*" hidden />
+                <button id="record-btn" class="btn" type="button">Record mic</button>
+              </div>
+            </div>
+            <div class="control-group right">
+              <label>Clip info</label>
+              <div id="clip-meta" class="meta">No clip loaded</div>
+            </div>
+          </div>
+
+          <p id="transcript" class="transcript" hidden></p>
+
+          <div id="player-row" class="player-row" hidden>
+            <audio id="main-audio" controls preload="auto"></audio>
+            <label class="speed-control">
+              Speed
+              <select id="playback-rate">
+                <option value="0.25">0.25x</option>
+                <option value="0.5">0.5x</option>
+                <option value="0.75">0.75x</option>
+                <option value="1" selected>1.0x</option>
+                <option value="1.25">1.25x</option>
+              </select>
+            </label>
+          </div>
+
+          <div id="encode-status" class="progress-wrap" hidden>
+            <div class="meter"><div id="encode-fill" class="meter-fill"></div></div>
+            <span id="encode-label" class="meta"></span>
+          </div>
+        </section>
+
+        <section id="tracks" class="tracks" hidden>
+          <!-- Waveform -->
+          <div class="card track">
+            <div class="track-head">
+              <h2>Waveform</h2>
+              <span class="meta">16 kHz mono (click to seek)</span>
+            </div>
+            <canvas id="canvas-waveform" class="viz-canvas h-wave"></canvas>
+          </div>
+
+          <!-- Mel Spectrogram -->
+          <div class="card track">
+            <div class="track-head">
+              <h2>Mel Spectrogram</h2>
+              <span class="meta">80-bin log-mel</span>
+            </div>
+            <canvas id="canvas-spec" class="viz-canvas h-spec"></canvas>
+          </div>
+
+          <!-- ZeroSyl -->
+          <div id="track-zerosyl" class="card track">
+            <div class="track-head">
+              <h2>ZeroSyl (Unsupervised)</h2>
+              <span id="status-zerosyl" class="meta">Waiting for encoding...</span>
+            </div>
+            <p class="track-desc">
+              Peaks in the smoothed L2 norm of WavLM layer 13 mark syllable boundaries.
+            </p>
+            <div class="legend">
+              <span><i class="swatch raw"></i> Raw standardized L2 norm (layer 13)</span>
+              <span><i class="swatch smooth"></i> 3-frame smoothed norm</span>
+              <span><i class="swatch peak"></i> Detected peaks (prominence &gt; 0.45)</span>
+            </div>
+            <canvas id="canvas-zerosyl-sig" class="viz-canvas h-sig"></canvas>
+            <canvas id="canvas-zerosyl-seg" class="viz-canvas h-seg"></canvas>
+          </div>
+
+          <!-- Spool -->
+          <div id="track-spool" class="card track">
+            <div class="track-head">
+              <h2>Spool (Supervised)</h2>
+              <span id="status-spool" class="meta">Waiting for encoding...</span>
+            </div>
+            <p class="track-desc">
+              A linear map from WavLM layer 13 predicts a unit phasor whose smoothed cosine peaks mark boundaries.
+            </p>
+            <div class="legend">
+              <span><i class="swatch cos-raw"></i> Raw cos &theta;</span>
+              <span><i class="swatch sin-raw"></i> Raw sin &theta;</span>
+              <span><i class="swatch smooth"></i> 3-frame smoothed cos &theta;</span>
+              <span><i class="swatch peak"></i> Detected peaks (prominence &gt; 0.20)</span>
+            </div>
+            <canvas id="canvas-spool-sig" class="viz-canvas h-sig"></canvas>
+            <canvas id="canvas-spool-seg" class="viz-canvas h-seg"></canvas>
+          </div>
+
+          <!-- Fixed 5 Hz -->
+          <div id="track-fixed5" class="card track">
+            <div class="track-head">
+              <h2>Fixed 5 Hz</h2>
+              <span id="status-fixed5" class="meta">Waiting for encoding...</span>
+            </div>
+            <p class="track-desc">
+              Uniform 10-frame pooling (200 ms windows) on a fixed grid.
+            </p>
+            <canvas id="canvas-fixed5-seg" class="viz-canvas h-seg"></canvas>
+          </div>
+
+          <!-- Fixed 10 Hz -->
+          <div id="track-fixed10" class="card track">
+            <div class="track-head">
+              <h2>Fixed 10 Hz</h2>
+              <span id="status-fixed10" class="meta">Waiting for encoding...</span>
+            </div>
+            <p class="track-desc">
+              Uniform 5-frame pooling (100 ms windows) on a fixed grid.
+            </p>
+            <canvas id="canvas-fixed10-seg" class="viz-canvas h-seg"></canvas>
+          </div>
+
+          <!-- MFA Oracle (bundled samples only) -->
+          <div id="track-mfa" class="card track" hidden>
+            <div class="track-head">
+              <h2>MFA (Forced Alignment)</h2>
+              <span id="status-mfa" class="meta">Waiting for encoding...</span>
+            </div>
+            <p class="track-desc">
+              Oracle syllable boundaries from Montreal Forced Aligner transcripts (bundled samples only).
+            </p>
+            <canvas id="canvas-mfa-seg" class="viz-canvas h-seg-tall"></canvas>
+          </div>
+        </section>
+
+        <!-- BONUS 3D SPOOL VISUALIZATION (separated from core tracks) -->
+        <section id="bonus-3d" class="bonus-section" hidden>
+          <div class="bonus-divider">
+            <span>Bonus Visualization</span>
+          </div>
+          <div class="card bonus-player-card">
+            <div class="player-row bonus-player-row">
+              <audio id="bonus-audio" controls preload="auto"></audio>
+              <label class="speed-control">
+                Speed
+                <select id="bonus-playback-rate">
+                  <option value="0.25">0.25x</option>
+                  <option value="0.5">0.5x</option>
+                  <option value="0.75">0.75x</option>
+                  <option value="1" selected>1.0x</option>
+                  <option value="1.25">1.25x</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <div class="card bonus-card">
+            <div class="track-head">
+              <div class="bonus-header-text">
+                <h2>3D Spool Phasor</h2>
+                <p class="meta bonus-desc">
+                  Inspired by intracranial studies showing rotational dynamics in human auditory
+                  cortex for syllables (<a href="https://doi.org/10.1016/j.heares.2023.108838" target="_blank" rel="noopener noreferrer">Stephen et al., 2023</a>)
+                  and spoken words (<a href="https://doi.org/10.1016/j.neuron.2025.10.011" target="_blank" rel="noopener noreferrer">Zhang et al., 2026</a>),
+                  Spool maps frozen WavLM features to a 2D unit phasor that completes one full
+                  rotation per segment—winding around the cylinder over time, with boundaries marked
+                  where it crosses the top red ridge.
+                </p>
+                <p class="meta bonus-desc">
+                  As a fun extra beyond the paper, we also fit the same closed-form linear
+                  projection on word boundaries instead of syllables. It recovers common word
+                  boundaries surprisingly well, showing that frozen WavLM features (layer 22 here,
+                  and even layer 13) already carry word-boundary structure recoverable via a single
+                  linear projection and peak picking. An intriguing open question is whether an
+                  unsupervised method could uncover these rotational dynamics directly without
+                  aligned labels. Drag to orbit, scroll to zoom, or click any segment to listen.
+                </p>
+              </div>
+              <div class="inline">
+                <div class="segmented" role="group" aria-label="3D Spool level">
+                  <button id="spool3d-mode-syllables" class="seg-toggle active" type="button">
+                    Syllables (L13)
+                  </button>
+                  <button id="spool3d-mode-words" class="seg-toggle" type="button">
+                    Words (L22)
+                  </button>
+                </div>
+                <label class="checkbox-label">
+                  <input id="spool3d-follow" type="checkbox" checked />
+                  Follow playhead
+                </label>
+                <button id="spool3d-reset" class="btn" type="button">Reset view</button>
+              </div>
+            </div>
+            <div class="bonus-status-row">
+              <span id="status-spool3d" class="meta">Hover or click a segment on the spiral.</span>
+              <span class="meta">Red rings = detected peaks (cos &theta; &approx; +1)</span>
+            </div>
+            <div id="spool3d-canvas" class="spool3d-viewport"></div>
+            <div id="spool3d-segments" class="spool3d-pills"></div>
+          </div>
+        </section>
+      </section>
+
+      <!-- CHECKPOINTS TAB -->
+      <section id="tab-checkpoints" class="tab-panel" hidden>
+        <section class="card">
+          <div class="track-head">
+            <h2>Browser Checkpoint Storage (OPFS)</h2>
+            <div class="inline">
+              <button id="download-all" class="btn primary" type="button">
+                Download All
+              </button>
+              <button id="pick-folder" class="btn" type="button">
+                Use local folder...
+              </button>
+              <button id="clear-all" class="btn danger" type="button">
+                Clear Browser Cache
+              </button>
+            </div>
+          </div>
+          <p id="ckpt-source-info" class="meta">
+            Download ONNX models into browser storage (OPFS) to run real-time inference
+            locally without a server.
+          </p>
+          <div id="ckpt-progress" class="progress-wrap" hidden>
+            <div class="meter"><div id="ckpt-fill" class="meter-fill"></div></div>
+            <span id="ckpt-progress-label" class="meta"></span>
+          </div>
+          <div id="bundle-list" class="bundle-list"></div>
+        </section>
+      </section>
+    </main>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

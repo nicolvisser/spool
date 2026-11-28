@@ -1,0 +1,15 @@
+{
+  "name": "rust-melspec-wasm",
+  "type": "module",
+  "version": "0.1.0-alpha.2",
+  "files": [
+    "rust_melspec_wasm_bg.wasm",
+    "rust_melspec_wasm.js",
+    "rust_melspec_wasm.d.ts"
+  ],
+  "main": "rust_melspec_wasm.js",
+  "types": "rust_melspec_wasm.d.ts",
+  "sideEffects": [
+    "./snippets/*"
+  ]
+}
