@@ -3,7 +3,6 @@ from .audio import (
     WAVLM_CENTER_PAD,
     WAVLM_CONV_HOP,
     WAVLM_FRAME_RATE,
-    load_audio,
     preprocess_wav,
 )
 from .poolers import (
@@ -32,7 +31,6 @@ __all__ = [
     "WAVLM_CENTER_PAD",
     "WAVLM_CONV_HOP",
     "WAVLM_FRAME_RATE",
-    "load_audio",
     "preprocess_wav",
     "WavLMEncoder",
     "WavLMEncoderConfig",

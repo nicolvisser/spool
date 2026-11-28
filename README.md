@@ -55,24 +55,6 @@ Run the minimal example:
 python example_usage.py
 ```
 
-## Browser Demo
-
-To run the ONNX browser demo locally:
-
-```bash
-# 1. Export ONNX weights into demo/weights/ (requires `onnx`, `onnxruntime`, `onnxscript`)
-python export_onnx.py
-
-# 2. Start the Vite dev server
-cd demo
-npm install
-npm run dev
-```
-
-Open the URL printed by Vite, switch to the **Checkpoints** tab to cache the ONNX weights into browser storage (OPFS) or select `demo/weights/`, then use the **Demo** tab to inspect LibriSpeech samples, upload audio, or record from your microphone.
-
-See `publish_demo.sh` for Netlify deployment instructions (including GitHub Releases CORS proxying and COOP/COEP headers).
-
 ---
 
 *Note: This public demo repository and interactive web application were assembled with AI assistance by extracting and packaging the authors' models and checkpoints from the original research repository, with all outputs verified against the original PyTorch implementation. To halve download size in the browser demo, the 22 WavLM-Large transformer layer `.bin` files are stored in `float16` (upcast to `float32` at runtime); the Python checkpoints remain full `float32`.*

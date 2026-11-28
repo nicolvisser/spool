@@ -11,6 +11,7 @@ dependencies = [
     "soundfile>=0.12",
     "tgt>=1.5",
     "torch>=2.4",
+    "torchcodec>=0.14.0",
     "transformers>=4.40",
 ]
 
@@ -34,3 +35,8 @@ packages = ["models"]
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.15.21",
+]

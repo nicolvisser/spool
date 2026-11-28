@@ -223,7 +223,7 @@ def collapse_consecutive_sil_tensor(
     return tokens[keep]
 
 
-def load_opt_lm(checkpoint_path: str | Path) -> "OPTForCausalLM":
+def load_opt_lm(checkpoint_path: str | Path):
     """Load a trained spoken OPT-125M language model checkpoint."""
     from transformers import OPTConfig, OPTForCausalLM
 

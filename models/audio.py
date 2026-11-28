@@ -1,9 +1,5 @@
-"""Audio loading and ZeroSyl-style waveform preprocessing."""
+"""Audio constants and ZeroSyl-style waveform preprocessing."""
 
-from math import gcd
-from pathlib import Path
-
-import numpy as np
 import torch
 import torch.nn.functional as F
 
@@ -12,33 +8,6 @@ DEFAULT_SAMPLE_RATE = 16_000
 WAVLM_CONV_HOP = 320
 WAVLM_CENTER_PAD = (400 - 320) // 2  # 40
 WAVLM_FRAME_RATE = DEFAULT_SAMPLE_RATE / WAVLM_CONV_HOP  # 50 Hz at 16 kHz
-
-
-def load_audio(
-    path: str | Path,
-    sample_rate: int = DEFAULT_SAMPLE_RATE,
-) -> torch.Tensor:
-    """Load an audio file as a 1D float32 mono tensor at ``sample_rate`` Hz."""
-    try:
-        import soundfile as sf
-
-        audio, sr = sf.read(str(path), dtype="float32", always_2d=False)
-        if audio.ndim == 2:
-            audio = audio.mean(axis=1, dtype=np.float32)
-    except ImportError:
-        import torchaudio
-
-        wav, sr = torchaudio.load(str(path))
-        audio = wav.mean(dim=0).numpy().astype(np.float32, copy=False)
-
-    if sr != sample_rate:
-        from scipy.signal import resample_poly
-
-        factor = gcd(sr, sample_rate)
-        audio = resample_poly(audio, sample_rate // factor, sr // factor).astype(
-            np.float32, copy=False
-        )
-    return torch.from_numpy(np.ascontiguousarray(audio, dtype=np.float32))
 
 
 def preprocess_wav(
